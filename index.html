@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Grão — Seu diário de cafés</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#F5F1EC;--surface:#FFFFFF;--surface-2:#EDE8E1;
+  --primary:#1A0F07;--accent:#9B5C22;--accent-2:#C4822F;--accent-light:#F0DCB8;
+  --text:#1A0F07;--text-2:#786454;--text-3:#A8998A;
+  --border:#DDD3C6;--score:#E07B39;
+  --nav-h:70px;--r:14px;--r-lg:20px;--r-sm:8px;
+  --shadow:0 2px 12px rgba(26,15,7,.08);--shadow-md:0 8px 32px rgba(26,15,7,.14)
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:430px;margin:0 auto;min-height:100dvh;overflow-x:hidden}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif}
+#app{min-height:100dvh;display:flex;flex-direction:column}
+
+/* PAGE */
+.page{flex:1;padding-bottom:calc(var(--nav-h) + 8px);animation:fadeUp .22s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* NAV */
+.nav-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:var(--nav-h);background:var(--primary);display:flex;align-items:center;justify-content:space-around;z-index:100;padding-bottom:env(safe-area-inset-bottom,0)}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:8px 24px;color:rgba(255,255,255,.35);font-size:11px;font-weight:500;letter-spacing:.3px;transition:color .2s}
+.nav-item.active{color:var(--accent-2)}
+.nav-item svg{width:22px;height:22px;stroke-width:1.8}
+
+/* HEADER */
+.page-hdr{display:flex;align-items:center;padding:14px 18px;background:var(--bg);position:sticky;top:0;z-index:50;gap:10px}
+.back-btn{width:36px;height:36px;border-radius:50%;background:var(--surface);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);flex-shrink:0;box-shadow:var(--shadow)}
+
+/* CATALOG */
+.cat-head{padding:20px 18px 0}
+.cat-title{font-size:30px;color:var(--primary);line-height:1.1;margin-bottom:3px}
+.cat-sub{font-size:13px;color:var(--text-2)}
+.search-wrap{margin:14px 18px 0;position:relative}
+.search-input{width:100%;padding:11px 14px 11px 40px;border-radius:var(--r);border:1.5px solid var(--border);background:var(--surface);font-family:'Inter',sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s}
+.search-input:focus{border-color:var(--accent)}
+.search-ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-3);width:17px;height:17px}
+.filter-row{display:flex;gap:7px;padding:10px 18px;overflow-x:auto;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.chip{padding:6px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface);font-size:12px;font-weight:500;color:var(--text-2);cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.coffee-grid{padding:4px 18px 20px;display:flex;flex-direction:column;gap:14px}
+
+/* COFFEE CARD */
+.c-card{background:var(--surface);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;box-shadow:var(--shadow);display:flex;transition:transform .15s}
+.c-card:active{transform:scale(.98)}
+.c-img{width:106px;flex-shrink:0;min-height:128px;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative}
+.c-body{flex:1;padding:13px 13px 13px 0;display:flex;flex-direction:column;gap:5px}
+.c-farm{font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--accent)}
+.c-name{font-size:16px;font-family:'Playfair Display',serif;color:var(--primary);line-height:1.2}
+.c-region{font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:3px}
+.c-notes{display:flex;flex-wrap:wrap;gap:4px;margin-top:1px}
+.note-tag{font-size:11px;padding:2px 7px;border-radius:100px;background:var(--surface-2);color:var(--text-2);font-weight:500}
+.c-score{display:flex;align-items:baseline;gap:5px;margin-top:auto}
+.c-score-val{font-size:15px;font-weight:700;color:var(--score)}
+.c-score-lbl{font-size:11px;color:var(--text-3)}
+
+/* DETAIL */
+.d-hero{height:260px;display:flex;align-items:center;justify-content:center;font-size:80px;position:relative}
+.d-hero-overlay{position:absolute;bottom:0;left:0;right:0;height:110px;background:linear-gradient(to bottom,transparent,var(--bg))}
+.d-content{padding:0 18px 20px}
+.d-farm{font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+.d-name{font-size:26px;color:var(--primary);line-height:1.1;margin-bottom:12px}
+.score-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.big-score{font-size:38px;font-weight:700;color:var(--score);font-family:'Inter',sans-serif}
+.score-info{display:flex;flex-direction:column}
+.score-lbl{font-size:13px;font-weight:600;color:var(--text)}
+.score-cnt{font-size:11px;color:var(--text-3)}
+.d-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.d-tag{padding:5px 11px;border-radius:100px;font-size:12px;font-weight:500}
+.tag-process{background:var(--accent-light);color:var(--accent)}
+.tag-roast{background:#FEF3E2;color:#D17A22}
+.tag-alt{background:#EBF5EE;color:#2A7A3B}
+.tag-var{background:#EEF2FF;color:#5C6BC0}
+.sec-title{font-size:15px;font-weight:600;color:var(--primary);margin-bottom:10px}
+.d-desc{font-size:14px;line-height:1.65;color:var(--text-2);margin-bottom:18px}
+.notes-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.big-note{padding:7px 14px;border-radius:100px;background:var(--surface);border:1.5px solid var(--border);font-size:13px;font-weight:500;color:var(--text)}
+.methods-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.m-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:10px 14px;text-align:center;min-width:84px}
+.m-icon{font-size:22px;margin-bottom:3px}
+.m-name{font-size:12px;font-weight:600;color:var(--text)}
+.m-grind{font-size:10px;color:var(--text-3)}
+.eval-btn{width:100%;padding:15px;background:var(--primary);color:#fff;border:none;border-radius:var(--r);font-family:'Inter',sans-serif;font-size:16px;font-weight:600;cursor:pointer;transition:all .2s;margin-bottom:10px}
+.eval-btn:active{transform:scale(.98);background:var(--accent)}
+
+/* RATING */
+.step-dots{display:flex;gap:5px;padding:14px 18px 0}
+.s-dot{flex:1;height:3px;border-radius:100px;background:var(--border);transition:background .3s}
+.s-dot.done{background:var(--accent)}
+.s-dot.active{background:var(--primary)}
+.step-body{padding:18px}
+.step-title{font-size:22px;color:var(--primary);margin-bottom:5px}
+.step-desc{font-size:14px;color:var(--text-2);margin-bottom:22px;line-height:1.5}
+.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:22px}
+.m-opt{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);padding:13px;cursor:pointer;transition:all .2s;text-align:center}
+.m-opt.selected{border-color:var(--accent);background:var(--accent-light)}
+.m-opt-icon{font-size:26px;margin-bottom:4px}
+.m-opt-name{font-size:13px;font-weight:600;color:var(--text)}
+.m-opt-grind{font-size:11px;color:var(--text-3)}
+.grind-row{display:flex;gap:5px;margin-bottom:22px}
+.g-opt{flex:1;padding:9px 4px;border:2px solid var(--border);border-radius:var(--r-sm);text-align:center;cursor:pointer;font-size:10px;font-weight:500;color:var(--text-2);transition:all .2s;line-height:1.3}
+.g-opt.selected{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+.criteria-list{display:flex;flex-direction:column;gap:16px;margin-bottom:22px}
+.crit-item{background:var(--surface);border-radius:var(--r);padding:14px}
+.crit-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.crit-left{display:flex;align-items:center;gap:7px}
+.crit-icon{font-size:17px}
+.crit-name{font-size:13px;font-weight:600;color:var(--text)}
+.crit-score{font-size:18px;font-weight:700;color:var(--score);min-width:28px;text-align:right}
+.crit-desc{font-size:11px;color:var(--text-3);margin-bottom:9px}
+.c-slider{width:100%;-webkit-appearance:none;height:6px;border-radius:100px;background:var(--surface-2);outline:none;cursor:pointer}
+.c-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent-2);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.c-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent-2);cursor:pointer;border:none}
+.score-box{background:var(--primary);color:#fff;border-radius:var(--r);padding:14px;text-align:center;margin-bottom:22px}
+.score-box-val{font-size:46px;font-weight:700;color:var(--accent-2);line-height:1}
+.score-box-lbl{font-size:12px;color:rgba(255,255,255,.6);margin-top:2px}
+.upload-area{border:2px dashed var(--border);border-radius:var(--r-lg);padding:36px 20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:18px;position:relative}
+.upload-area.has-photo{border-color:var(--accent);background:transparent;padding:0;overflow:hidden}
+.upload-area.has-photo .upload-ph{display:none}
+#photo-preview{width:100%;height:200px;object-fit:cover;border-radius:var(--r-lg);display:none}
+.upload-area.has-photo #photo-preview{display:block}
+.upload-ph{pointer-events:none}
+.upload-ic{font-size:36px;margin-bottom:7px}
+.upload-txt{font-size:14px;font-weight:500;color:var(--text-2)}
+.upload-sub{font-size:12px;color:var(--text-3)}
+.comment-ta{width:100%;min-height:96px;padding:13px;border:1.5px solid var(--border);border-radius:var(--r);font-family:'Inter',sans-serif;font-size:14px;color:var(--text);background:var(--surface);resize:none;outline:none;line-height:1.5;transition:border-color .2s}
+.comment-ta:focus{border-color:var(--accent)}
+.next-btn{width:100%;padding:15px;background:var(--primary);color:#fff;border:none;border-radius:var(--r);font-family:'Inter',sans-serif;font-size:16px;font-weight:600;cursor:pointer;transition:all .2s}
+.next-btn:disabled{opacity:.35;cursor:not-allowed}
+.next-btn:not(:disabled):active{transform:scale(.98)}
+
+/* HISTORY */
+.hist-head{padding:20px 18px 0}
+.hist-title{font-size:28px;color:var(--primary)}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:14px 18px 18px}
+.stat-card{background:var(--surface);border-radius:var(--r);padding:13px 10px;text-align:center;box-shadow:var(--shadow)}
+.stat-val{font-size:22px;font-weight:700;color:var(--primary)}
+.stat-lbl{font-size:10px;color:var(--text-3);margin-top:2px}
+.hist-list{padding:0 18px 20px;display:flex;flex-direction:column;gap:11px}
+.hist-item{background:var(--surface);border-radius:var(--r);overflow:hidden;display:flex;box-shadow:var(--shadow);cursor:pointer}
+.hist-img{width:76px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:28px}
+.hist-body{flex:1;padding:11px;display:flex;flex-direction:column;gap:3px}
+.hist-name{font-size:14px;font-weight:600;color:var(--primary)}
+.hist-farm{font-size:11px;color:var(--text-2)}
+.hist-meta{display:flex;align-items:center;justify-content:space-between;margin-top:5px}
+.hist-date{font-size:10px;color:var(--text-3)}
+.hist-score{font-size:15px;font-weight:700;color:var(--score)}
+.empty-state{text-align:center;padding:60px 36px}
+.empty-ic{font-size:56px;margin-bottom:14px}
+.empty-title{font-size:18px;font-weight:600;color:var(--primary);margin-bottom:7px}
+.empty-txt{font-size:14px;color:var(--text-2);line-height:1.5}
+
+/* SUCCESS */
+.success-pg{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80dvh;padding:36px 20px;text-align:center}
+.sec-btn{width:100%;padding:14px;background:transparent;color:var(--text-2);border:1.5px solid var(--border);border-radius:var(--r);font-family:'Inter',sans-serif;font-size:15px;font-weight:500;cursor:pointer;margin-top:10px}
+
+/* REVIEW CARD */
+.my-review{background:var(--surface);border-radius:var(--r);padding:14px;margin-bottom:18px;border-left:4px solid var(--score)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const COFFEES = [
+  {
+    id:1, emoji:"🌾",
+    name:"Bourbon Amarelo Especial", farm:"Fazenda Sertão",
+    region:"Cerrado Mineiro", altitude:1050, process:"Natural",
+    variety:"Bourbon Amarelo", roast:"Médio",
+    notes:["Caramelo","Baunilha","Uva Passa","Mel"],
+    methods:[{name:"Espresso",icon:"☕",grind:"Fina"},{name:"French Press",icon:"🫗",grind:"Grossa"},{name:"Coado",icon:"🔆",grind:"Média"}],
+    desc:"Um dos cafés mais premiados do Cerrado Mineiro. O processo natural em terreiro suspenso preserva as notas adocicadas do Bourbon Amarelo, resultando em uma xícara de corpo pleno com doçura de caramelo que persiste na finalização.",
+    score:87, reviews:142, grad:["#D4922A","#8B4513"]
+  },
+  {
+    id:2, emoji:"🌹",
+    name:"Bourbon Vermelho Floral", farm:"Fazenda Santa Inês",
+    region:"Mantiqueira de Minas", altitude:1250, process:"Natural",
+    variety:"Bourbon Vermelho", roast:"Médio-Claro",
+    notes:["Jasmim","Morango","Hibisco","Mel de Flor"],
+    methods:[{name:"V60",icon:"🔺",grind:"Média-Fina"},{name:"Aeropress",icon:"🧪",grind:"Média"},{name:"Chemex",icon:"⚗️",grind:"Média-Grossa"}],
+    desc:"A Fazenda Santa Inês é referência mundial em qualidade. Seus Bourbon Vermelhos, cultivados acima de 1.200m na Mantiqueira, produzem perfis florais delicados com intensidade de frutas vermelhas e finalização de mel.",
+    score:92, reviews:89, grad:["#C0392B","#8B0000"]
+  },
+  {
+    id:3, emoji:"🍋",
+    name:"Catuaí Cítrico Lavado", farm:"Carmo Estates",
+    region:"Mantiqueira de Minas", altitude:1180, process:"Lavado",
+    variety:"Catuaí Vermelho", roast:"Claro",
+    notes:["Limão Siciliano","Maçã Verde","Chá Branco","Baunilha"],
+    methods:[{name:"V60",icon:"🔺",grind:"Média-Fina"},{name:"Chemex",icon:"⚗️",grind:"Média-Grossa"},{name:"Aeropress",icon:"🧪",grind:"Média"}],
+    desc:"O processo lavado da Carmo Estates revela a pureza do terroir da Mantiqueira, com acidez vibrante e notas cítricas nítidas. A torra clara preserva os sabores delicados e a complexidade do Catuaí cultivado em altitude.",
+    score:84, reviews:67, grad:["#F5A623","#C47D28"]
+  },
+  {
+    id:4, emoji:"🍫",
+    name:"Acaiá Honey Encorpado", farm:"Fazenda Serrinha",
+    region:"Sul de Minas", altitude:950, process:"Honey",
+    variety:"Acaiá", roast:"Médio-Escuro",
+    notes:["Chocolate Amargo","Nozes","Rapadura","Tabaco Suave"],
+    methods:[{name:"Espresso",icon:"☕",grind:"Fina"},{name:"Moka",icon:"🏺",grind:"Fina-Média"},{name:"French Press",icon:"🫗",grind:"Grossa"}],
+    desc:"O processo Honey, que preserva parte da mucilagem durante a secagem, intensifica a doçura natural do Acaiá. O resultado é um café de corpo denso, chocolatado e com finalização longa — perfeito para espressos potentes.",
+    score:79, reviews:203, grad:["#5D4037","#2C1B10"]
+  },
+  {
+    id:5, emoji:"🍑",
+    name:"Topázio Tropical", farm:"Sítio do Moinho",
+    region:"Alto Paranaíba", altitude:1320, process:"Natural",
+    variety:"Topázio MG-1190", roast:"Médio-Claro",
+    notes:["Pêssego","Damasco","Açúcar Mascavo","Laranja"],
+    methods:[{name:"V60",icon:"🔺",grind:"Média-Fina"},{name:"Cold Brew",icon:"🧊",grind:"Extra-Grossa"},{name:"Aeropress",icon:"🧪",grind:"Média"}],
+    desc:"A maior altitude — 1.320m no Alto Paranaíba — e a variedade Topázio MG-1190 produzem notas tropicais únicas. O processo natural intensifica os açúcares, resultando em uma xícara complexa com doçura de frutas de caroço.",
+    score:88, reviews:51, grad:["#E8943A","#C06820"]
+  }
+];
+
+const CRITERIA = [
+  {id:"fragrance", name:"Fragrância/Aroma",  desc:"Intensidade e complexidade do aroma seco e úmido", icon:"🌸"},
+  {id:"flavor",    name:"Sabor",              desc:"Amplitude e qualidade dos sabores na boca",          icon:"👅"},
+  {id:"aftertaste",name:"Finalização",        desc:"Duração e agradabilidade do sabor residual",         icon:"⏳"},
+  {id:"acidity",   name:"Acidez",             desc:"Vivacidade e intensidade da acidez",                 icon:"⚡"},
+  {id:"body",      name:"Corpo",              desc:"Peso e textura da bebida na boca",                   icon:"💪"},
+  {id:"sweetness", name:"Doçura",             desc:"Presença de açúcares naturais do café",              icon:"🍯"},
+  {id:"balance",   name:"Equilíbrio",         desc:"Harmonia entre todos os atributos",                  icon:"⚖️"},
+  {id:"clean",     name:"Xícara Limpa",       desc:"Ausência de defeitos ou sabores estranhos",          icon:"✨"},
+  {id:"uniformity",name:"Uniformidade",       desc:"Consistência entre goles e xícaras",                icon:"🎯"},
+  {id:"overall",   name:"Impressão Geral",    desc:"Avaliação holística da experiência",                 icon:"⭐"}
+];
+
+const METHODS = [
+  {id:"espresso",    name:"Espresso",     icon:"☕",  grind:"Fina"},
+  {id:"v60",         name:"V60",          icon:"🔺",  grind:"Média-Fina"},
+  {id:"aeropress",   name:"Aeropress",    icon:"🧪",  grind:"Média"},
+  {id:"chemex",      name:"Chemex",       icon:"⚗️",  grind:"Média-Grossa"},
+  {id:"french_press",name:"French Press", icon:"🫗",  grind:"Grossa"},
+  {id:"moka",        name:"Moka",         icon:"🏺",  grind:"Fina-Média"},
+  {id:"cold_brew",   name:"Cold Brew",    icon:"🧊",  grind:"Extra-Grossa"},
+  {id:"coado",       name:"Coado",        icon:"☕",  grind:"Média"}
+];
+
+const GRINDS = ["Extra-Fina","Fina","Média","Grossa","Extra-Grossa"];
+
+// ── STATE ─────────────────────────────────────────────────────────
+const S = {
+  route:"catalog", params:{}, filter:"todos", search:"",
+  rs: makeRatingState(null)
+};
+
+function makeRatingState(coffeeId) {
+  const scores = {};
+  CRITERIA.forEach(c => { scores[c.id] = 5; });
+  return { step:1, coffeeId, method:null, grind:null, scores, comment:"", photo:null };
+}
+
+// ── STORAGE ───────────────────────────────────────────────────────
+const DB = {
+  all(){ try{return JSON.parse(localStorage.getItem("grao")||"[]")}catch{return[]} },
+  add(r){ const a=this.all(); a.unshift(r); localStorage.setItem("grao",JSON.stringify(a)) },
+  byCoffee(id){ return this.all().filter(r=>r.coffeeId===id) }
+};
+
+// ── ROUTER ────────────────────────────────────────────────────────
+function nav(path) { history.pushState({},"","#"+path); route(); }
+
+function route() {
+  const hash = location.hash.slice(1)||"/";
+  const p = hash.split("/").filter(Boolean);
+  if(!p.length){ S.route="catalog"; S.params={}; }
+  else if(p[0]==="cafe"&&p[1]){ S.route="detail"; S.params={id:+p[1]}; }
+  else if(p[0]==="avaliar"&&p[1]){
+    const id=+p[1];
+    S.route="rate"; S.params={id};
+    if(S.rs.coffeeId!==id) S.rs=makeRatingState(id);
+  }
+  else if(p[0]==="historico"){ S.route="history"; S.params={}; }
+  else if(p[0]==="sucesso"){ S.route="success"; S.params={score:+p[1]||0}; }
+  render();
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmtDate(iso){ return new Date(iso).toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"}); }
+function totalScore(){ return Object.values(S.rs.scores).reduce((s,v)=>s+(+v||0),0); }
+function scoreLabel(n){ return n>=90?"Excepcional ★":n>=85?"Excelente":n>=80?"Muito Bom":n>=75?"Bom":"Registrado"; }
+function sliderBg(el){
+  const v=((el.value-el.min)/(el.max-el.min))*100;
+  el.style.background=`linear-gradient(to right,var(--accent-2) ${v}%,var(--surface-2) ${v}%)`;
+}
+
+// ── NAV BAR ───────────────────────────────────────────────────────
+function renderNav(){
+  return `<nav class="nav-bar">
+    <div class="nav-item ${S.route==="catalog"?"active":""}" data-nav="/">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Catálogo
+    </div>
+    <div class="nav-item ${S.route==="history"?"active":""}" data-nav="/historico">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Histórico
+    </div>
+  </nav>`;
+}
+
+// ── CATALOG ───────────────────────────────────────────────────────
+function renderCatalog(){
+  const q = S.search.toLowerCase();
+  let list = COFFEES;
+  if(S.filter!=="todos") list=list.filter(c=>c.process.toLowerCase()===S.filter);
+  if(q) list=list.filter(c=>
+    c.name.toLowerCase().includes(q)||c.farm.toLowerCase().includes(q)||
+    c.region.toLowerCase().includes(q)||c.notes.some(n=>n.toLowerCase().includes(q))
+  );
+  return `<div class="page">
+    <div class="cat-head">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div><h1 class="cat-title">Grão ☕</h1><div class="cat-sub">Cafés especiais de Minas Gerais</div></div>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="si" class="search-input" type="text" placeholder="Buscar café, fazenda ou nota…" value="${esc(S.search)}"/>
+    </div>
+    <div class="filter-row">
+      ${["Todos","Natural","Lavado","Honey"].map(f=>`<div class="chip ${S.filter===f.toLowerCase()?"active":""}" data-filter="${f.toLowerCase()}">${f}</div>`).join("")}
+    </div>
+    <div class="coffee-grid">
+      ${list.length?list.map(c=>{
+        const ur=DB.byCoffee(c.id);
+        const us=ur.length?ur[0].totalScore:null;
+        return `<div class="c-card" data-nav="/cafe/${c.id}">
+          <div class="c-img" style="background:linear-gradient(135deg,${c.grad[0]},${c.grad[1]})">
+            <span style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))">${c.emoji}</span>
+          </div>
+          <div class="c-body">
+            <div class="c-farm">${esc(c.farm)}</div>
+            <div class="c-name">${esc(c.name)}</div>
+            <div class="c-region">
+              <svg width="11" height="11" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+              ${esc(c.region)} · ${c.altitude}m
+            </div>
+            <div class="c-notes">${c.notes.slice(0,3).map(n=>`<span class="note-tag">${esc(n)}</span>`).join("")}</div>
+            <div class="c-score">
+              <span class="c-score-val">${us!==null?"★ "+us:c.score}</span>
+              <span class="c-score-lbl">${us!==null?"sua nota":c.reviews+" avaliações"}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join("") : `<div class="empty-state"><div class="empty-ic">🔍</div><div class="empty-title">Nenhum café encontrado</div><div class="empty-txt">Tente outros termos de busca.</div></div>`}
+    </div>
+  </div>`;
+}
+
+// ── DETAIL ────────────────────────────────────────────────────────
+function renderDetail(){
+  const c=COFFEES.find(x=>x.id===S.params.id);
+  if(!c) return "<div class='page'><p style='padding:40px'>Café não encontrado.</p></div>";
+  const ur=DB.byCoffee(c.id);
+  return `<div class="page">
+    <div class="d-hero" style="background:linear-gradient(135deg,${c.grad[0]},${c.grad[1]})">
+      <button class="back-btn" style="position:absolute;top:16px;left:16px;background:rgba(255,255,255,.9)" data-back>
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      </button>
+      <span style="font-size:84px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))">${c.emoji}</span>
+      <div class="d-hero-overlay"></div>
+    </div>
+    <div class="d-content">
+      <div class="d-farm">${esc(c.farm)}</div>
+      <h1 class="d-name">${esc(c.name)}</h1>
+      <div class="score-row">
+        <div class="big-score">${c.score}</div>
+        <div class="score-info">
+          <div class="score-lbl">Pontuação SCA</div>
+          <div class="score-cnt">${c.reviews} avaliações da comunidade</div>
+        </div>
+      </div>
+      <div class="d-tags">
+        <span class="d-tag tag-process">${esc(c.process)}</span>
+        <span class="d-tag tag-roast">Torra ${esc(c.roast)}</span>
+        <span class="d-tag tag-alt">⛰ ${c.altitude}m</span>
+        <span class="d-tag tag-var">${esc(c.variety)}</span>
+      </div>
+      <p class="d-desc">${esc(c.desc)}</p>
+      <div class="sec-title">Notas Sensoriais</div>
+      <div class="notes-grid">${c.notes.map(n=>`<span class="big-note">${esc(n)}</span>`).join("")}</div>
+      <div class="sec-title">Métodos Recomendados</div>
+      <div class="methods-row">
+        ${c.methods.map(m=>`<div class="m-card"><div class="m-icon">${m.icon}</div><div class="m-name">${esc(m.name)}</div><div class="m-grind">${esc(m.grind)}</div></div>`).join("")}
+      </div>
+      ${ur.length?`<div class="sec-title">Sua última avaliação</div>
+      <div class="my-review">
+        <div style="font-size:22px;font-weight:700;color:var(--score)">${ur[0].totalScore} <span style="font-size:13px;font-weight:400;color:var(--text-3)">pontos SCA</span></div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:2px">${fmtDate(ur[0].date)} · ${esc(ur[0].method||"")} · Moagem ${esc(ur[0].grind||"")}</div>
+        ${ur[0].comment?`<div style="font-size:13px;color:var(--text-2);margin-top:7px;line-height:1.5">"${esc(ur[0].comment)}"</div>`:""}
+      </div>`:""}
+      <button class="eval-btn" data-nav="/avaliar/${c.id}">
+        ${ur.length?"Avaliar Novamente":"Avaliar este Café"} →
+      </button>
+    </div>
+  </div>`;
+}
+
+// ── RATING ────────────────────────────────────────────────────────
+function renderRate(){
+  const rs=S.rs;
+  const c=COFFEES.find(x=>x.id===rs.coffeeId);
+  if(!c) return "<div class='page'><p style='padding:40px'>Café não encontrado.</p></div>";
+  const ts=totalScore();
+  return `<div class="page">
+    <div class="page-hdr">
+      <button class="back-btn" data-back>
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      </button>
+      <div style="flex:1;text-align:center">
+        <div style="font-size:11px;font-weight:600;color:var(--text-2)">Avaliando</div>
+        <div style="font-size:14px;font-weight:700;color:var(--primary)">${esc(c.name)}</div>
+      </div>
+      <div style="width:36px"></div>
+    </div>
+    <div class="step-dots">
+      ${["Preparo","Sensorial","Finalizar"].map((_,i)=>`<div class="s-dot ${i+1<rs.step?"done":i+1===rs.step?"active":""}"></div>`).join("")}
+    </div>
+    ${rs.step===1?renderStep1():rs.step===2?renderStep2(ts):renderStep3(ts)}
+  </div>`;
+}
+
+function renderStep1(){
+  const rs=S.rs;
+  return `<div class="step-body">
+    <h2 class="step-title">Como você preparou?</h2>
+    <p class="step-desc">Selecione o método e a moagem para contextualizar sua avaliação.</p>
+    <div class="sec-title">Método de Preparo</div>
+    <div class="method-grid">
+      ${METHODS.map(m=>`<div class="m-opt ${rs.method===m.id?"selected":""}" data-method="${m.id}">
+        <div class="m-opt-icon">${m.icon}</div>
+        <div class="m-opt-name">${m.name}</div>
+        <div class="m-opt-grind">${m.grind}</div>
+      </div>`).join("")}
+    </div>
+    <div class="sec-title">Nível de Moagem</div>
+    <div class="grind-row">
+      ${GRINDS.map(g=>`<div class="g-opt ${rs.grind===g?"selected":""}" data-grind="${g}">${g}</div>`).join("")}
+    </div>
+    <button id="btn-step1" class="next-btn" ${!rs.method||!rs.grind?"disabled":""}>Próximo: Notas Sensoriais →</button>
+  </div>`;
+}
+
+function renderStep2(ts){
+  const rs=S.rs;
+  return `<div class="step-body">
+    <h2 class="step-title">Notas Sensoriais</h2>
+    <p class="step-desc">Avalie cada atributo de 0 a 10. A soma forma sua pontuação SCA.</p>
+    <div class="score-box">
+      <div class="score-box-val" id="total-score">${ts}</div>
+      <div class="score-box-lbl">pontos SCA (máx. 100)</div>
+    </div>
+    <div class="criteria-list">
+      ${CRITERIA.map(cr=>`<div class="crit-item">
+        <div class="crit-hdr">
+          <div class="crit-left"><span class="crit-icon">${cr.icon}</span><span class="crit-name">${cr.name}</span></div>
+          <span class="crit-score" id="sv-${cr.id}">${rs.scores[cr.id]}</span>
+        </div>
+        <div class="crit-desc">${cr.desc}</div>
+        <input class="c-slider" type="range" min="0" max="10" step="1" value="${rs.scores[cr.id]}" data-cid="${cr.id}"/>
+      </div>`).join("")}
+    </div>
+    <button id="btn-step2" class="next-btn">Próximo: Finalizar →</button>
+  </div>`;
+}
+
+function renderStep3(ts){
+  const rs=S.rs;
+  return `<div class="step-body">
+    <h2 class="step-title">Quase lá!</h2>
+    <p class="step-desc">Adicione uma foto e um comentário para completar sua avaliação.</p>
+    <div class="score-box">
+      <div class="score-box-val">${ts}</div>
+      <div class="score-box-lbl">sua pontuação SCA</div>
+    </div>
+    <div class="sec-title">Foto da Xícara <span style="font-weight:400;color:var(--text-3)">(opcional)</span></div>
+    <div class="upload-area ${rs.photo?"has-photo":""}" id="ua" onclick="document.getElementById('pf').click()">
+      <img id="photo-preview" src="${rs.photo||""}" style="width:100%;height:200px;object-fit:cover;border-radius:var(--r-lg);display:${rs.photo?"block":"none"}"/>
+      <div class="upload-ph" ${rs.photo?"style='display:none'":""}>
+        <div class="upload-ic">📷</div>
+        <div class="upload-txt">Toque para adicionar uma foto</div>
+        <div class="upload-sub">Mostre sua xícara para a comunidade</div>
+      </div>
+    </div>
+    <input type="file" id="pf" accept="image/*" style="display:none" onchange="handlePhoto(this)"/>
+    <div class="sec-title" style="margin-top:18px">Comentário <span style="font-weight:400;color:var(--text-3)">(opcional)</span></div>
+    <textarea id="ta" class="comment-ta" placeholder="Como foi a experiência? O que mais chamou atenção no aroma, sabor, finalização?">${esc(rs.comment)}</textarea>
+    <button id="btn-submit" class="next-btn" style="margin-top:14px">Registrar Avaliação ☕</button>
+  </div>`;
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────
+function renderHistory(){
+  const reviews=DB.all();
+  const avg=reviews.length?Math.round(reviews.reduce((s,r)=>s+r.totalScore,0)/reviews.length):0;
+  const unique=new Set(reviews.map(r=>r.coffeeId)).size;
+  return `<div class="page">
+    <div class="hist-head">
+      <h1 class="hist-title">Meu Diário</h1>
+      <div style="font-size:13px;color:var(--text-2);margin-top:3px">${reviews.length} avaliações registradas</div>
+    </div>
+    ${reviews.length?`
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val">${reviews.length}</div><div class="stat-lbl">Avaliações</div></div>
+      <div class="stat-card"><div class="stat-val">${avg}</div><div class="stat-lbl">Média SCA</div></div>
+      <div class="stat-card"><div class="stat-val">${unique}</div><div class="stat-lbl">Cafés Únicos</div></div>
+    </div>
+    <div class="hist-list">
+      ${reviews.map(r=>{
+        const c=COFFEES.find(x=>x.id===r.coffeeId);
+        if(!c) return "";
+        return `<div class="hist-item" data-nav="/cafe/${c.id}">
+          <div class="hist-img" style="background:linear-gradient(135deg,${c.grad[0]},${c.grad[1]})">${c.emoji}</div>
+          <div class="hist-body">
+            <div class="hist-name">${esc(c.name)}</div>
+            <div class="hist-farm">${esc(c.farm)} · ${esc(r.method||"")} · ${esc(r.grind||"")}</div>
+            ${r.comment?`<div style="font-size:11px;color:var(--text-2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical">"${esc(r.comment)}"</div>`:""}
+            <div class="hist-meta">
+              <div class="hist-date">${fmtDate(r.date)}</div>
+              <div class="hist-score">${r.totalScore} pts</div>
+            </div>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`:`<div class="empty-state">
+      <div class="empty-ic">📋</div>
+      <div class="empty-title">Nenhuma avaliação ainda</div>
+      <div class="empty-txt">Explore os cafés e registre suas primeiras notas para construir seu diário pessoal.</div>
+      <div style="margin-top:22px"><button class="next-btn" style="max-width:200px;margin:0 auto" data-nav="/">Explorar Cafés</button></div>
+    </div>`}
+  </div>`;
+}
+
+// ── SUCCESS ───────────────────────────────────────────────────────
+function renderSuccess(){
+  const sc=S.params.score||0;
+  return `<div class="page">
+    <div class="success-pg">
+      <div style="font-size:76px;margin-bottom:18px">🏆</div>
+      <h2 style="font-size:26px;color:var(--primary);margin-bottom:10px">${scoreLabel(sc)}</h2>
+      <div style="font-size:64px;font-weight:700;color:var(--score);font-family:'Inter',sans-serif;line-height:1">${sc}</div>
+      <div style="font-size:14px;color:var(--text-3);margin-bottom:22px">pontos SCA registrados</div>
+      <p style="font-size:14px;color:var(--text-2);line-height:1.6;max-width:280px;margin-bottom:28px">Sua avaliação foi adicionada ao seu diário. Continue explorando cafés especiais de Minas Gerais!</p>
+      <button class="next-btn" data-nav="/historico">Ver meu Diário</button>
+      <button class="sec-btn" data-nav="/">Explorar mais Cafés</button>
+    </div>
+  </div>`;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function render(){
+  const app=document.getElementById("app");
+  const pages={catalog:renderCatalog,detail:renderDetail,rate:renderRate,history:renderHistory,success:renderSuccess};
+  const fn=pages[S.route]||renderCatalog;
+  app.innerHTML=fn()+renderNav();
+  attach();
+  document.querySelectorAll(".c-slider").forEach(sl=>{ sliderBg(sl); });
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────
+function attach(){
+  // data-nav
+  document.querySelectorAll("[data-nav]").forEach(el=>{
+    el.addEventListener("click",e=>{e.stopPropagation();nav(el.dataset.nav);});
+  });
+  // back
+  document.querySelectorAll("[data-back]").forEach(el=>{
+    el.addEventListener("click",()=>history.back());
+  });
+  // search
+  const si=document.getElementById("si");
+  if(si){
+    si.addEventListener("input",e=>{
+      S.search=e.target.value;
+      clearTimeout(window._st);
+      window._st=setTimeout(()=>{
+        const focused=document.activeElement===document.getElementById("si");
+        render();
+        if(focused){ const el=document.getElementById("si"); if(el){el.focus();el.setSelectionRange(9999,9999);} }
+      },200);
+    });
+  }
+  // filters
+  document.querySelectorAll("[data-filter]").forEach(el=>{
+    el.addEventListener("click",()=>{ S.filter=el.dataset.filter; render(); });
+  });
+  // method select
+  document.querySelectorAll("[data-method]").forEach(el=>{
+    el.addEventListener("click",()=>{
+      S.rs.method=el.dataset.method;
+      document.querySelectorAll("[data-method]").forEach(m=>m.classList.remove("selected"));
+      el.classList.add("selected");
+      const b=document.getElementById("btn-step1");
+      if(b) b.disabled=!S.rs.method||!S.rs.grind;
+    });
+  });
+  // grind select
+  document.querySelectorAll("[data-grind]").forEach(el=>{
+    el.addEventListener("click",()=>{
+      S.rs.grind=el.dataset.grind;
+      document.querySelectorAll("[data-grind]").forEach(g=>g.classList.remove("selected"));
+      el.classList.add("selected");
+      const b=document.getElementById("btn-step1");
+      if(b) b.disabled=!S.rs.method||!S.rs.grind;
+    });
+  });
+  // sliders
+  document.querySelectorAll(".c-slider").forEach(sl=>{
+    sl.addEventListener("input",()=>{
+      const id=sl.dataset.cid;
+      S.rs.scores[id]=+sl.value;
+      const sv=document.getElementById("sv-"+id);
+      if(sv) sv.textContent=sl.value;
+      const ts=document.getElementById("total-score");
+      if(ts) ts.textContent=totalScore();
+      sliderBg(sl);
+    });
+  });
+  // step buttons
+  const b1=document.getElementById("btn-step1");
+  if(b1) b1.addEventListener("click",()=>{ S.rs.step=2; render(); window.scrollTo(0,0); });
+  const b2=document.getElementById("btn-step2");
+  if(b2) b2.addEventListener("click",()=>{ S.rs.step=3; render(); window.scrollTo(0,0); });
+  const bs=document.getElementById("btn-submit");
+  if(bs) bs.addEventListener("click",()=>{
+    const ta=document.getElementById("ta");
+    if(ta) S.rs.comment=ta.value;
+    const mo=METHODS.find(m=>m.id===S.rs.method);
+    const review={
+      id:Date.now(), coffeeId:S.rs.coffeeId, date:new Date().toISOString(),
+      method:mo?mo.name:S.rs.method, grind:S.rs.grind,
+      scores:{...S.rs.scores}, totalScore:totalScore(),
+      comment:S.rs.comment, photo:S.rs.photo
+    };
+    DB.add(review);
+    const sc=review.totalScore;
+    S.params={score:sc};
+    nav("/sucesso/"+sc);
+  });
+}
+
+// ── GLOBAL HELPERS (called from inline handlers) ──────────────────
+window.handlePhoto=function(input){
+  if(!input.files||!input.files[0]) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    S.rs.photo=e.target.result;
+    const pp=document.getElementById("photo-preview");
+    const ua=document.getElementById("ua");
+    if(pp){ pp.src=e.target.result; pp.style.display="block"; }
+    if(ua){ ua.classList.add("has-photo"); const ph=ua.querySelector(".upload-ph"); if(ph) ph.style.display="none"; }
+  };
+  reader.readAsDataURL(input.files[0]);
+};
+
+// ── INIT ──────────────────────────────────────────────────────────
+window.addEventListener("popstate",route);
+window.addEventListener("hashchange",route);
+route();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+services:
+  grao:
+    image: ghcr.io/rapha-carvalho/grao-coffee:latest
+    container_name: grao-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    networks:
+      - grao-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: grao-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - grao
+    networks:
+      - grao-net
+
+networks:
+  grao-net:
+    driver: bridge
